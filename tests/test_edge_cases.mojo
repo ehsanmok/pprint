@@ -198,7 +198,8 @@ def test_type_annotation_after_value() raises:
     var out = pformat(42, pp)
     var value_pos = out.find("42")
     var type_pos = out.find("<Int>")
-    assert_true(value_pos < type_pos)
+    assert_true(Bool(value_pos) and Bool(type_pos))
+    assert_true(value_pos.value() < type_pos.value())
 
 
 # =============================================================================
