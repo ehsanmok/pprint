@@ -57,15 +57,18 @@ Output:
 
 ## Installation
 
-Add pprint to your project's `pixi.toml`:
+Add `pprint` from [mojo-forge](https://prefix.dev/channels/mojo-forge) to your project's `pixi.toml`:
 
 ```toml
 [workspace]
-channels = ["https://conda.modular.com/max", "conda-forge"]
-preview = ["pixi-build"]
+channels = [
+  "https://prefix.dev/mojo-forge",
+  "https://conda.modular.com/max",
+  "https://prefix.dev/conda-forge",
+]
 
 [dependencies]
-pprint = { git = "https://github.com/ehsanmok/pprint.git", tag = "v0.2.2" }
+pprint = ">=0.2.3,<0.3"
 ```
 
 Then run:
@@ -74,9 +77,9 @@ Then run:
 pixi install
 ```
 
-Requires [pixi](https://pixi.sh) (pulls the pinned stable Mojo release automatically).
+Requires [pixi](https://pixi.sh) (pulls the compatible Mojo release automatically).
 
-For the latest development version:
+For the latest development version from git (requires `preview = ["pixi-build"]` under `[workspace]`):
 
 ```toml
 [dependencies]
