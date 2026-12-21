@@ -1,0 +1,47 @@
+[site]
+title = "pprint — Reflection-Driven Pretty Printer for Mojo"
+description = "Zero-boilerplate pretty printing for Mojo structs, stdlib containers, SIMD vectors, and custom types with compact/width-aware layout and ANSI coloring."
+repository = "https://github.com/ehsanmok/pprint"
+
+[theme]
+accent = "#f97316"
+mode = "auto"
+logo = "docs/logo.svg"
+favicon = "docs/logo.svg"
+custom_css = "docs/brand.css"
+footer = "pprint · MIT"
+
+[nav]
+order = [
+  "core",
+  "config",
+  "traits",
+  "format",
+]
+links = [
+  "Getting Started|/docs/getting-started/index.html",
+  "Formatting|/docs/formatting-and-configuration/index.html",
+  "Types & Extensions|/docs/types-and-extensions/index.html",
+  "Examples|/docs/examples/index.html",
+]
+
+[pages]
+dir = "docs"
+title = "Docs"
+sections = ["Getting Started", "Guides", "Reference"]
+
+[llms]
+enabled = true
+summary = "Reflection-driven pretty printer for Mojo structs, stdlib containers (List, Dict, Optional, Set, Span, Tuple), fixed-width numerics, and SIMD vectors with compact/width-aware layout, ANSI syntax coloring, string escaping, and PrettyPrintable extensibility."
+notes = """
+Import everyday APIs from `pprint`:
+`from pprint import PrettyPrinter, PrettyPrintable, pprint, pformat, pwrite`.
+Key rules:
+(1) `pprint(value)` prints to stdout; `pformat(value)` returns a `String`; `pwrite(writer, value)` writes into any `std.format.Writer`.
+(2) No `Writable` or trait boilerplate is needed for arbitrary structs, `List`, `Dict`, `Optional`, `Set`, `Span`, `Tuple`, `String`/`StringSpan`/`StaticString`, or any fixed-width `Int`/`UInt`/`Float`/`SIMD` type.
+(3) Configure formatting via `PrettyPrinter(indent=2, max_depth=6, max_items=64, show_types=False, compact=False, width=80, color=False, show_struct_names=False, sort_keys=False)`.
+(4) Implement `PrettyPrintable` (`def pretty_format(self, pp: PrettyPrinter, depth: Int) -> String`) to override formatting for custom types (such as secret redaction or opaque handles).
+"""
+
+[output]
+dir = "target/doc"
