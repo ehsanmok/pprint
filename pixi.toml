@@ -3,12 +3,12 @@ authors = ["ehsanmok <6980212+ehsanmok@users.noreply.github.com>"]
 channels = ["https://conda.modular.com/max", "conda-forge"]
 name = "pprint"
 platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
-version = "0.2.3"
+version = "1.0.0"
 preview = ["pixi-build"]
 
 [package]
 name = "pprint"
-version = "0.2.3"
+version = "1.0.0"
 publish = true
 
 [package.build]
@@ -41,7 +41,7 @@ dev     = { features = ["dev"], solve-group = "default" }
 # Format
 install-pre-commit = "pre-commit install"
 format = { cmd = "mojo format pprint tests examples", depends-on = ["install-pre-commit"] }
-format-check = "mojo format --check pprint tests examples"
+format-check = "mojo format --quiet pprint tests examples && git diff --exit-code pprint tests examples"
 
 # Tests
 tests = "mojo -I . tests/test_scalars.mojo && mojo -I . tests/test_structs.mojo && mojo -I . tests/test_config.mojo && mojo -I . tests/test_edge_cases.mojo && mojo -I . tests/test_containers.mojo && mojo -I . tests/test_formatting.mojo && mojo -I . tests/test_custom.mojo"
