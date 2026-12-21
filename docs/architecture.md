@@ -2,12 +2,16 @@
 title: Architecture
 section: Reference
 order: 5
-summary: How pprint combines Mojo 1.3 compile-time reflection (reflect[T]) with retroactive trait conformance (__extension + conforms_to + downcast).
+summary: How pprint combines Mojo 1.3 compile-time reflection (reflect[T]), retroactive trait conformance (__extension + conforms_to + downcast), and an escape-aware layout engine.
 ---
 
 # Architecture
 
-`pprint` is structured as a small, strictly acyclic four-module package under `pprint/`:
+All type inspection in `pprint` is resolved at compile time via `reflect[T]` and Mojo 1.3 retroactive trait conformance (`__extension` + `conforms_to` + `downcast`), so there is no runtime reflection overhead.
+
+## Module layout
+
+`pprint` is structured as a small, strictly acyclic package under `pprint/`:
 
 ![pprint module architecture](diagrams/architecture-overview.excalidraw.svg)
 
@@ -18,6 +22,18 @@ summary: How pprint combines Mojo 1.3 compile-time reflection (reflect[T]) with 
 | `pprint/format.mojo` | Internal `_PrettyEmit` trait, retroactive `__extension` conformances for stdlib containers and `SIMD`, unified `_format_value[T]`, and `_format_struct[T]`. |
 | `pprint/core.mojo` | Public entry points `pprint()`, `pformat()`, and `pwrite()`. |
 | `pprint/__init__.mojo` | Public package facade re-exporting `PrettyPrinter`, `PrettyPrintable`, `pprint`, `pformat`, and `pwrite`. |
+
+## Compile-time dispatch pipeline
+
+Every call to `pprint()`, `pformat()`, or `pwrite()` resolves the formatting path entirely at compile time:
+
+![pprint compile-time dispatch pipeline](diagrams/reflection-pipeline.excalidraw.svg)
+
+1. **`PrettyPrintable`** runs first so custom user overrides always take precedence.
+2. **Scalars & `SIMD`** format strings (with escaping), booleans, integers, unsigned integers, floats, and multi-lane vectors directly.
+3. **Standard library containers** (`List`, `Dict`, `Optional`, `Set`, `Span`, `Tuple`) dispatch through retroactive `__extension` conformances *before* `reflect[T].is_struct()` so internal pointer/capacity fields are never exposed.
+4. **Arbitrary structs** recurse over reflected fields via `reflect[T]`.
+5. **Fallback** uses `Writable` for opaque non-struct types, or renders `<unknown>`.
 
 ## Why retroactive conformance instead of type-name matching
 
@@ -45,7 +61,9 @@ Inside `_format_value[T]`, `comptime if conforms_to(T, _PrettyEmit)` runs **befo
 
 Because every branch is a `comptime if`, the Mojo compiler eliminates all non-matching arms at compile time and generates direct monomorphized code for the concrete type `T`.
 
-## Escape-aware width measurement
+## Layout engine & escape-aware width accounting
+
+![PrettyPrinter layout and rendering engine](diagrams/layout-engine.excalidraw.svg)
 
 When `color=True`, tokens contain ANSI CSI sequences such as `\x1b[32m"Ada"\x1b[0m`. Counting raw byte length would cause colored output to wrap much earlier than plain output.
 

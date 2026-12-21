@@ -2,7 +2,7 @@
 title: Getting Started
 section: Getting Started
 order: 1
-summary: Install pprint from mojo-forge, format your first structs and containers, and configure PrettyPrinter presets.
+summary: Install pprint from mojo-forge, format your first structs and containers, and pick the right API and PrettyPrinter preset.
 ---
 
 # Getting started
@@ -127,20 +127,15 @@ pprint(p, PrettyPrinter(show_types=True, sort_keys=True))
 pprint(p, PrettyPrinter(max_depth=3, max_items=10))
 ```
 
-## 5. How dispatch works
+## 5. Choosing the right API
 
-Every call to `pprint()`, `pformat()`, or `pwrite()` resolves the formatting path entirely at compile time:
+Not sure which entry point or option fits your workflow? Follow this quick map:
 
-![pprint compile-time dispatch pipeline](diagrams/reflection-pipeline.excalidraw.svg)
-
-1. **`PrettyPrintable`** runs first so custom user overrides always take precedence.
-2. **Scalars & `SIMD`** format strings (with escaping), booleans, integers, unsigned integers, floats, and multi-lane vectors directly.
-3. **Standard library containers** (`List`, `Dict`, `Optional`, `Set`, `Span`, `Tuple`) dispatch through retroactive `__extension` conformances *before* `reflect[T].is_struct()` so internal pointer/capacity fields are never exposed.
-4. **Arbitrary structs** recurse over reflected fields via `reflect[T]`.
-5. **Fallback** uses `Writable` for opaque non-struct types, or renders `<unknown>`.
+![Which pprint API should I use](diagrams/choosing-an-api.excalidraw.svg)
 
 ## Next steps
 
 - Learn every layout and styling knob in [Formatting & Configuration](formatting-and-configuration.md).
 - Review the complete type table and `PrettyPrintable` guide in [Types & Extensions](types-and-extensions.md).
 - Explore runnable programs in [Examples](examples.md).
+- Curious how it works with zero runtime overhead? See [Architecture](architecture.md).

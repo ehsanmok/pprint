@@ -7,9 +7,9 @@ summary: Complete guide to PrettyPrinter options — indent, width, compact, col
 
 # Formatting & configuration
 
-All formatting behavior is controlled by `PrettyPrinter`, an `ImplicitlyCopyable` configuration struct with predictable defaults.
+All formatting behavior is controlled by `PrettyPrinter`, an `ImplicitlyCopyable` configuration struct with predictable defaults. The same value can be rendered for readable diffs, compact log lines, type debugging, or bounded previews:
 
-![PrettyPrinter layout and rendering engine](diagrams/layout-engine.excalidraw.svg)
+![One struct rendered with four PrettyPrinter presets](diagrams/formatting-presets.excalidraw.svg)
 
 ## Option reference
 
@@ -108,7 +108,7 @@ Setting `color=True` applies a clean, restrained ANSI palette while keeping `col
 | `null`, `...`, `<unknown>` | Dim (`\x1b[2m`) |
 | Type annotations & struct headers | Dim blue (`\x1b[2;34m`) |
 
-Width calculations strip ANSI CSI escape sequences before measuring line length, so `width` wrapping behaves identically whether `color` is enabled or not.
+Enabling `color=True` never shifts your line breaks: column width is always measured on visible characters rather than raw ANSI escape bytes.
 
 ## String escaping
 
