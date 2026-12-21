@@ -16,9 +16,10 @@ from tests.fixtures import (
 # Special string content
 # =============================================================================
 
+
 def test_string_with_quotes() raises:
     """String containing quotes."""
-    var out = pformat("say \"hello\"")
+    var out = pformat('say "hello"')
     assert_true("say" in out)
 
 
@@ -44,6 +45,7 @@ def test_string_only_spaces() raises:
 # Numeric edge cases
 # =============================================================================
 
+
 def test_int_boundary_positive() raises:
     """Large positive integer."""
     var out = pformat(2147483647)
@@ -60,7 +62,7 @@ def test_float_very_small() raises:
     """Very small float."""
     var out = pformat(0.0000001)
     # May be in scientific notation
-    assert_true("1" in out or "e" in out)
+    assert_true(("1" in out) or ("e" in out))
 
 
 def test_float_very_large() raises:
@@ -72,6 +74,7 @@ def test_float_very_large() raises:
 # =============================================================================
 # Empty and minimal structs
 # =============================================================================
+
 
 def test_empty_struct_multiple() raises:
     """Multiple empty struct instances."""
@@ -90,6 +93,7 @@ def test_single_field_various_values() raises:
 # =============================================================================
 # Deeply nested structs
 # =============================================================================
+
 
 def test_deep_nesting_default_depth() raises:
     """3-level nesting within default depth limit."""
@@ -118,6 +122,7 @@ def test_deep_nesting_one_below_depth() raises:
 # =============================================================================
 # Output format verification
 # =============================================================================
+
 
 def test_output_starts_with_brace() raises:
     """Struct output starts with {."""
@@ -158,6 +163,7 @@ def test_output_comma_between_fields() raises:
 # Consistency tests
 # =============================================================================
 
+
 def test_same_input_same_output() raises:
     """Same input produces same output."""
     var a1 = Address("NYC", 10001)
@@ -184,6 +190,7 @@ def test_scalar_no_braces() raises:
 # Type annotation format
 # =============================================================================
 
+
 def test_type_annotation_format() raises:
     """Type annotation uses angle brackets."""
     var pp = PrettyPrinter(show_types=True)
@@ -206,6 +213,7 @@ def test_type_annotation_after_value() raises:
 # pprint function tests
 # =============================================================================
 
+
 def test_pprint_returns_none() raises:
     """Verify pprint function works (just prints to stdout)."""
     # This test verifies pprint works without error
@@ -224,6 +232,7 @@ def test_pprint_with_config() raises:
 # =============================================================================
 # Main
 # =============================================================================
+
 
 def main() raises:
     print("=" * 60)

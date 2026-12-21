@@ -52,6 +52,30 @@ def test_default_compact() raises:
     assert_false(pp.compact)
 
 
+def test_default_width() raises:
+    """Default width is 80."""
+    var pp = PrettyPrinter()
+    assert_equal(pp.width, 80)
+
+
+def test_default_color() raises:
+    """Default color is False."""
+    var pp = PrettyPrinter()
+    assert_false(pp.color)
+
+
+def test_default_show_struct_names() raises:
+    """Default show_struct_names is False."""
+    var pp = PrettyPrinter()
+    assert_false(pp.show_struct_names)
+
+
+def test_default_sort_keys() raises:
+    """Default sort_keys is False."""
+    var pp = PrettyPrinter()
+    assert_false(pp.sort_keys)
+
+
 # =============================================================================
 # Custom indent tests
 # =============================================================================
