@@ -4,13 +4,11 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - 'README.md'
-      - 'LICENSE'
+      - "LICENSE"
   pull_request:
     branches: [main]
     paths-ignore:
-      - 'README.md'
-      - 'LICENSE'
+      - "LICENSE"
   workflow_dispatch:
 
 permissions:
