@@ -1,296 +1,123 @@
-"""Core implementation of the pretty printer.
+"""Public formatting functions for pprint.
 
-This module contains the main formatting logic using compile-time reflection
-to introspect struct fields. Known scalar types (Int, Bool, String, Float*)
-are detected by comparing type names at compile time to avoid recursing into
-MLIR primitive types.
+Provides `pprint()` for printing directly to stdout, `pformat()` for returning
+a formatted `String`, and `pwrite()` for streaming formatted output into any
+Mojo `Writer`. Also re-exports `PrettyPrinter` and `PrettyPrintable` for
+convenience.
 """
 
-struct PrettyPrinter(ImplicitlyCopyable):
-    """Configuration for pretty printing, similar to Python's pprint.PrettyPrinter.
+from std.format import Writer
 
-    This struct holds formatting options that control how values are displayed.
-    Create an instance with custom settings and pass it to `pprint()` or `pformat()`.
-
-    Example:
-    ```mojo
-    # Default settings
-    pprint(my_struct)
-
-    # Custom indentation and type annotations
-    var pp = PrettyPrinter(indent=4, show_types=True)
-    pprint(my_struct, pp)
-
-    # Limit depth for deeply nested structures
-    var pp = PrettyPrinter(max_depth=2)
-    pprint(deeply_nested, pp)
-    ```
-    """
-
-    var indent: Int
-    """Number of spaces per indentation level."""
-    var max_depth: Int
-    """Maximum nesting depth before truncating with '...'."""
-    var max_items: Int
-    """Maximum number of fields to display per struct."""
-    var show_types: Bool
-    """Whether to append type annotations (e.g., '<Int>') after values."""
-    var compact: Bool
-    """Reserved for future compact/single-line output mode."""
-
-    def __init__(
-        out self,
-        indent: Int = 2,
-        max_depth: Int = 6,
-        max_items: Int = 64,
-        show_types: Bool = False,
-        compact: Bool = False,
-    ):
-        """Initialize a PrettyPrinter with the given configuration.
-
-        Args:
-            indent: Number of spaces per indentation level. Default: 2.
-            max_depth: Maximum nesting depth before showing "...". Default: 6.
-            max_items: Maximum fields to show per struct. Default: 64.
-            show_types: Append type annotations like "<Int>". Default: False.
-            compact: Reserved for future use. Default: False.
-        """
-        self.indent = indent
-        self.max_depth = max_depth
-        self.max_items = max_items
-        self.show_types = show_types
-        self.compact = compact
-
-
-comptime _INT_NAME = reflect[Int].name()
-comptime _BOOL_NAME = reflect[Bool].name()
-comptime _STRING_NAME = reflect[String].name()
-comptime _FLOAT64_NAME = reflect[Float64].name()
-comptime _FLOAT32_NAME = reflect[Float32].name()
-comptime _FLOAT16_NAME = reflect[Float16].name()
+from .config import PrettyPrinter
+from .format import _PrettyEmit, _format_value
+from .traits import PrettyPrintable
 
 
 def pprint[T: AnyType](value: T, pp: PrettyPrinter = PrettyPrinter()):
     """Pretty-print any value to stdout.
 
-    Formats the value using reflection and prints it with proper indentation.
-    This is the main entry point for quick debugging output.
+    Formats `value` using compile-time reflection and retroactive container
+    conformances, then prints the result to stdout.
 
     Parameters:
         T: The type of the value to print (inferred automatically).
 
     Args:
-        value: The value to pretty-print. Can be a scalar or struct.
-        pp: Optional PrettyPrinter configuration. Uses defaults if not provided.
+        value: Any scalar, SIMD vector, stdlib container, struct, or
+            `PrettyPrintable` value.
+        pp: Optional `PrettyPrinter` configuration. Uses defaults if omitted.
 
     Example:
     ```mojo
-    struct Point:
+    from pprint import PrettyPrinter, pprint
+
+    @fieldwise_init
+    struct Point(Copyable):
         var x: Int
         var y: Int
 
     def main():
         var p = Point(10, 20)
         pprint(p)
-        # Output:
-        # {
-        #   x: 10,
-        #   y: 20
-        # }
-
-        # With type annotations
-        pprint(p, PrettyPrinter(show_types=True))
-        # Output:
-        # {
-        #   x: 10 <Int>,
-        #   y: 20 <Int>
-        # }
+        pprint(p, PrettyPrinter(compact=True, show_struct_names=True))
     ```
     """
     print(pformat(value, pp))
 
 
-def pformat[T: AnyType](value: T, pp: PrettyPrinter = PrettyPrinter()) -> String:
-    """Format any value as a pretty-printed string.
+def pformat[
+    T: AnyType
+](value: T, pp: PrettyPrinter = PrettyPrinter()) -> String:
+    """Format any value as a pretty-printed `String`.
 
-    Returns a formatted string representation of the value. Use this when you
-    need the formatted output as a string rather than printing directly.
+    Use `pformat()` when you need the formatted text for logging, assertions,
+    snapshot tests, or embedding into larger messages.
 
     Parameters:
         T: The type of the value to format (inferred automatically).
 
     Args:
-        value: The value to format. Can be a scalar or struct.
-        pp: Optional PrettyPrinter configuration. Uses defaults if not provided.
+        value: Any scalar, SIMD vector, stdlib container, struct, or
+            `PrettyPrintable` value.
+        pp: Optional `PrettyPrinter` configuration. Uses defaults if omitted.
 
     Returns:
-        A formatted string representation of the value.
+        The formatted string representation of `value`.
 
     Example:
     ```mojo
-    struct Config:
-        var name: String
-        var enabled: Bool
+    from pprint import PrettyPrinter, pformat
 
     def main():
-        var cfg = Config("debug", True)
-        var s = pformat(cfg)
-        print("Config: " + s)
-
-        # Store or log the formatted output
-        var log_entry = "Loaded: " + pformat(cfg, PrettyPrinter(indent=0))
+        var nums = List[Int](1, 2, 3)
+        var text = pformat(nums)
+        print("items = " + text)
     ```
-
-    Supported types:
-    - String: Quoted with double quotes ("value")
-    - Int: Numeric representation
-    - Bool: Lowercase true/false (JSON-style)
-    - Float64, Float32, Float16: Decimal representation
-    - Structs: Recursive formatting with braces and indentation
-    - Unknown types: Displayed as "<unknown>"
     """
-    comptime tname = reflect[T].name()
-
-    # Check known scalar types at compile time
-    comptime
-    if tname == _STRING_NAME:
-        var out = '"' + rebind[String](value) + '"'
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
-    elif tname == _INT_NAME:
-        var out = String(rebind[Int](value))
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
-    elif tname == _BOOL_NAME:
-        # Format bool as lowercase true/false (JSON-style)
-        var out = String("true") if rebind[Bool](value) else String("false")
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
-    elif tname == _FLOAT64_NAME or "SIMD[DType.float64" in tname:
-        var out = String(rebind[Float64](value))
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
-    elif tname == _FLOAT32_NAME or "SIMD[DType.float32" in tname:
-        var out = String(rebind[Float32](value))
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
-    elif tname == _FLOAT16_NAME or "SIMD[DType.float16" in tname:
-        var out = String(rebind[Float16](value))
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
-    elif reflect[T].is_struct():
-        return _format_struct[T](value, pp, 0)
+    comptime is_top_level_struct = (
+        reflect[T].is_struct()
+        and not conforms_to(T, PrettyPrintable)
+        and not conforms_to(T, _PrettyEmit)
+        and T != String
+        and T != StaticString
+        and T != Bool
+        and T != Int
+        and T != UInt
+    )
+    # Preserve top-level struct output without a trailing `<StructName>`
+    # unless it is a scalar or container (matching v0.x expectations).
+    comptime if is_top_level_struct:
+        return _format_value[T](value, pp, 0, append_type=False)
     else:
-        # Unknown type - cannot format without Writable trait
-        var out = String("<unknown>")
-        if pp.show_types:
-            out += " <" + _format_type_name(tname) + ">"
-        return out
+        return _format_value[T](value, pp, 0, append_type=pp.show_types)
 
 
-def _format_struct[T: AnyType](
-    value: T, pp: PrettyPrinter, depth: Int
-) -> String:
-    """Format a struct using reflection."""
-    if depth >= pp.max_depth:
-        return "..."
+def pwrite[
+    T: AnyType, W: Writer
+](mut writer: W, value: T, pp: PrettyPrinter = PrettyPrinter()):
+    """Write a pretty-formatted representation of `value` into a `Writer`.
 
-    comptime field_count = reflect[T].field_count()
-    comptime field_names = reflect[T].field_names()
-    comptime field_types = reflect[T].field_types()
+    Streams the output of `pformat(value, pp)` directly into `writer`, making
+    it easy to integrate `pprint` into custom `Writable` implementations,
+    file loggers, or string builders.
 
-    if field_count == 0:
-        return "{}"
+    Parameters:
+        T: The type of the value to format (inferred automatically).
+        W: Any type conforming to `std.format.Writer`.
 
-    var out = "{"
-    var shown = 0
+    Args:
+        writer: Mutable destination `Writer`.
+        value: The value to format and write.
+        pp: Optional `PrettyPrinter` configuration. Uses defaults if omitted.
 
-    comptime
-    for idx in range(field_count):
-        if shown >= pp.max_items:
-            break
-        if shown == 0:
-            out += "\n"
-        else:
-            out += ",\n"
+    Example:
+    ```mojo
+    from pprint import PrettyPrinter, pwrite
 
-        out += _indent(pp.indent, depth + 1)
-
-        comptime field_name = field_names[idx]
-        comptime field_type = field_types[idx]
-        comptime field_type_name = reflect[field_type].name()
-        out += String(field_name) + ": "
-
-        ref field = reflect[T].field_ref[idx](value)
-
-        # Format based on known scalar types (compile-time checks)
-        comptime
-        if field_type_name == _STRING_NAME:
-            out += '"' + rebind[String](field) + '"'
-        elif field_type_name == _INT_NAME:
-            out += String(rebind[Int](field))
-        elif field_type_name == _BOOL_NAME:
-            # Format bool as lowercase true/false (JSON-style)
-            out += "true" if rebind[Bool](field) else "false"
-        elif field_type_name == _FLOAT64_NAME or "SIMD[DType.float64" in field_type_name:
-            out += String(rebind[Float64](field))
-        elif field_type_name == _FLOAT32_NAME or "SIMD[DType.float32" in field_type_name:
-            out += String(rebind[Float32](field))
-        elif field_type_name == _FLOAT16_NAME or "SIMD[DType.float16" in field_type_name:
-            out += String(rebind[Float16](field))
-        elif reflect[field_type].is_struct():
-            # Nested struct: recurse
-            out += _format_struct[field_type](
-                rebind[field_type](field), pp, depth + 1
-            )
-        else:
-            # Unknown type - cannot format without Writable trait
-            out += "<unknown>"
-
-        # Add type annotation if requested
-        if pp.show_types:
-            var type_str = _format_type_name(field_type_name)
-            out += " <" + type_str + ">"
-
-        shown += 1
-
-    if shown < field_count:
-        out += ",\n" + _indent(pp.indent, depth + 1) + "..."
-
-    out += "\n" + _indent(pp.indent, depth) + "}"
-    return out
-
-
-def _format_type_name(name: StaticString) -> String:
-    """Format a type name for display, handling SIMD and module prefixes."""
-    var type_str = String(name)
-
-    # Handle SIMD types: SIMD[DType.float64, 1] -> Float64
-    if "SIMD[DType.float64" in type_str:
-        return "Float64"
-    if "SIMD[DType.float32" in type_str:
-        return "Float32"
-    if "SIMD[DType.float16" in type_str:
-        return "Float16"
-    if "SIMD[DType.int" in type_str:
-        return "Int"
-
-    # Strip module prefix if present (e.g., "module.StructName" -> "StructName")
-    if "." in type_str:
-        var parts = type_str.split(".")
-        return String(parts[len(parts) - 1])
-
-    return type_str
-
-
-def _indent(spaces: Int, depth: Int) -> String:
-    """Create indentation string."""
-    if spaces <= 0:
-        return ""
-    return " " * (spaces * depth)
+    def main():
+        var buf = String()
+        pwrite(buf, [1, 2, 3])
+        print(buf)
+    ```
+    """
+    writer.write(pformat(value, pp))
