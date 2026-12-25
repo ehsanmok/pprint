@@ -2,7 +2,7 @@
 title: Formatting & Configuration
 section: Guides
 order: 2
-summary: Complete guide to PrettyPrinter options — indent, width, compact, color, max_depth, max_items, show_types, show_struct_names, and sort_keys.
+summary: Guide to the PrettyPrinter options indent, width, compact, color, max_depth, max_items, show_types, show_struct_names, and sort_keys.
 ---
 
 # Formatting & configuration
@@ -27,15 +27,15 @@ All formatting behavior is controlled by `PrettyPrinter`, an `ImplicitlyCopyable
 
 ## Width-aware wrapping and `compact`
 
-`width` and `compact` work together to keep output readable without breaking predictable struct diffs:
+`width` and `compact` together decide where lines break:
 
-- **Default (`compact=False, width=80`)**:
+- Default (`compact=False, width=80`):
   - Structs and `Dict`s format one entry per line for clear field alignment.
   - Sequences (`List`, `Span`, `Set`, `Tuple`, multi-lane `SIMD`) stay inline (`[1, 2, 3, 4]`) when all elements are single-line and fit within `width` at the current indentation level, and automatically expand to one element per line when they overflow.
-- **Compact (`compact=True`)**:
+- Compact (`compact=True`):
   - Structs and `Dict`s collapse to `{ city: "Paris", zip: 75001 }` when they fit within `width`.
   - When a struct or sequence exceeds `width`, items are packed across multiple lines up to `width` (similar to Python's `pprint.PrettyPrinter(compact=True, width=...)`).
-- **Unlimited width (`width=0`)**:
+- Unlimited width (`width=0`):
   - Disables column-width line breaks for flat sequences and compact structs.
 
 ```mojo
@@ -55,8 +55,8 @@ Compact packed output:
 
 ```text
 [
-  1, 2, 3, 4, 5, 8,
-  13, 21, 34, 55, 89
+  1, 2, 3, 4, 5, 8, 13,
+  21, 34, 55, 89
 ]
 ```
 
@@ -72,7 +72,7 @@ pprint(deep_tree, PrettyPrinter(max_depth=2))
 pprint(large_payload, PrettyPrinter(max_items=3))
 ```
 
-`max_items=0` cleanly displays `{\n  ...\n}` (or `{ ... }` in compact mode) for non-empty structs and `[...]` for non-empty lists without stray commas.
+`max_items=0` displays `{\n  ...\n}` (or `{ ... }` in compact mode) for non-empty structs and `[...]` for non-empty lists.
 
 ## Struct headers and type annotations
 
@@ -97,7 +97,7 @@ Person {
 
 ## ANSI syntax coloring (`color=True`)
 
-Setting `color=True` applies a clean, restrained ANSI palette while keeping `color=False` as the default so logs and snapshot tests remain plain text:
+Setting `color=True` applies the ANSI colors below. The default is `color=False`, so logs and snapshot tests stay plain text.
 
 | Token | ANSI Color |
 |---|---|
@@ -108,11 +108,11 @@ Setting `color=True` applies a clean, restrained ANSI palette while keeping `col
 | `null`, `...`, `<unknown>` | Dim (`\x1b[2m`) |
 | Type annotations & struct headers | Dim blue (`\x1b[2;34m`) |
 
-Enabling `color=True` never shifts your line breaks: column width is always measured on visible characters rather than raw ANSI escape bytes.
+`color=True` does not move line breaks, because column width is measured on visible characters and ANSI escape bytes are not counted.
 
 ## String escaping
 
-All string types (`String`, `StringSpan`, `StaticString`, `StringLiteral`) escape special characters safely while preserving valid UTF-8 text:
+All string types (`String`, `StringSpan`, `StaticString`, `StringLiteral`) escape special characters and keep valid UTF-8 text:
 
 | Character | Escaped output |
 |---|---|
@@ -126,7 +126,7 @@ All string types (`String`, `StringSpan`, `StaticString`, `StringLiteral`) escap
 
 ## Deterministic `Dict` ordering (`sort_keys=True`)
 
-`Dict` iteration order depends on hash bucket layout. Pass `sort_keys=True` in tests, golden snapshots, and structured logs to sort entries lexicographically by formatted key:
+A `Dict` prints in iteration order, which in Mojo 1.3 is insertion order. Pass `sort_keys=True` in tests, golden snapshots and structured logs to sort entries lexicographically by formatted key, so the output does not depend on how the dict was built:
 
 ```mojo
 pprint(labels, PrettyPrinter(sort_keys=True))

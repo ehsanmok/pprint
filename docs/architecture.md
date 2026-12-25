@@ -11,7 +11,7 @@ All type inspection in `pprint` is resolved at compile time via `reflect[T]` and
 
 ## Module layout
 
-`pprint` is structured as a small, strictly acyclic package under `pprint/`:
+`pprint` is a small package with no import cycles, under `pprint/`:
 
 ![pprint module architecture](diagrams/architecture-overview.excalidraw.svg)
 
@@ -29,20 +29,20 @@ Every call to `pprint()`, `pformat()`, or `pwrite()` resolves the formatting pat
 
 ![pprint compile-time dispatch pipeline](diagrams/reflection-pipeline.excalidraw.svg)
 
-1. **`PrettyPrintable`** runs first so custom user overrides always take precedence.
-2. **Scalars & `SIMD`** format strings (with escaping), booleans, integers, unsigned integers, floats, and multi-lane vectors directly.
-3. **Standard library containers** (`List`, `Dict`, `Optional`, `Set`, `Span`, `Tuple`) dispatch through retroactive `__extension` conformances *before* `reflect[T].is_struct()` so internal pointer/capacity fields are never exposed.
-4. **Arbitrary structs** recurse over reflected fields via `reflect[T]`.
-5. **Fallback** uses `Writable` for opaque non-struct types, or renders `<unknown>`.
+1. `PrettyPrintable` runs first so custom user overrides always take precedence.
+2. Scalars & `SIMD` format strings (with escaping), booleans, integers, unsigned integers, floats, and multi-lane vectors directly.
+3. Standard library containers (`List`, `Dict`, `Optional`, `Set`, `Span`, `Tuple`) dispatch through retroactive `__extension` conformances before `reflect[T].is_struct()` so internal pointer/capacity fields are never exposed.
+4. Arbitrary structs recurse over reflected fields via `reflect[T]`.
+5. Fallback uses `Writable` for opaque non-struct types, or renders `<unknown>`.
 
 ## Why retroactive conformance instead of type-name matching
 
 Earlier versions of `pprint` dispatched types by comparing `reflect[T].name()` against string constants. That approach had two structural limitations:
 
-1. **Symbolic element types**: Inside a generic function `def _format_value[T: AnyType](value: T)`, a reflected field of type `List[Person]` or `Dict[String, List[Int]]` is only bounded by `AnyType`. You cannot match `List[E]` by name without hardcoding every element combination, and `reflect[List[Int]].is_struct()` is `True` — so an unmatched container would reflect over its internal pointer, length, and capacity fields.
-2. **Numeric widths and SIMD**: Every scalar width (`Int8`–`Int64`, `UInt8`–`UInt64`, `Float16`/`32`/`64`, `BFloat16`, and multi-lane `SIMD[dtype, N]`) shares the `SIMD[dtype, length]` type family.
+1. Symbolic element types. Inside a generic function `def _format_value[T: AnyType](value: T)`, a reflected field of type `List[Person]` or `Dict[String, List[Int]]` is only bounded by `AnyType`. You cannot match `List[E]` by name without hardcoding every element combination, and `reflect[List[Int]].is_struct()` is `True`, so an unmatched container would reflect over its internal pointer, length, and capacity fields.
+2. Numeric widths and SIMD. Every scalar width (`Int8` to `Int64`, `UInt8` to `UInt64`, `Float16`/`32`/`64`, `BFloat16`, and multi-lane `SIMD[dtype, N]`) shares the `SIMD[dtype, length]` type family.
 
-Mojo 1.3 solves both cleanly with **retroactive conformance**:
+Retroactive conformance in Mojo 1.3 solves both:
 
 ```mojo
 trait _PrettyEmit:
@@ -57,7 +57,7 @@ __extension List(_PrettyEmit):
         ...
 ```
 
-Inside `_format_value[T]`, `comptime if conforms_to(T, _PrettyEmit)` runs **before** `elif reflect[T].is_struct()` and dispatches through `rebind[downcast[T, _PrettyEmit]](value)._emit_pretty(pp, depth)`.
+Inside `_format_value[T]`, `comptime if conforms_to(T, _PrettyEmit)` runs before `elif reflect[T].is_struct()` and dispatches through `rebind[downcast[T, _PrettyEmit]](value)._emit_pretty(pp, depth)`.
 
 Because every branch is a `comptime if`, the Mojo compiler eliminates all non-matching arms at compile time and generates direct monomorphized code for the concrete type `T`.
 

@@ -7,7 +7,7 @@ summary: Every supported scalar, SIMD, container, and struct type in pprint, plu
 
 # Types & extensions
 
-`pprint` formats Mojo's built-in scalars, SIMD vectors, standard library containers, and arbitrary structs out of the box, and provides `PrettyPrintable` when you need custom output.
+`pprint` formats Mojo's built-in scalars, SIMD vectors, standard library containers, and arbitrary structs without any setup, and provides `PrettyPrintable` when you need custom output.
 
 ## Supported types
 
@@ -29,9 +29,11 @@ summary: Every supported scalar, SIMD, container, and struct type in pprint, plu
 | Opaque fallback | Non-struct `Writable` | Output of `write_to()` | `<TypeName>` |
 | Unformattable | Other non-struct types | `<unknown>` | `<TypeName>` |
 
+The `<Type>` column shows the short form. For containers, `show_types=True` prints the name that reflection reports, which can be longer: a `List[Int]` field is annotated `<List[SIMD[DType.int, 1]]>`, and a `Dict` annotation also lists its hasher.
+
 ## Custom formatting with `PrettyPrintable`
 
-Some types should not expose their raw fields — for example, credentials that must be redacted, pointers/file descriptors, or compact value objects like timestamps and IP addresses.
+Some types should not expose their raw fields, for example credentials that must be redacted, pointers/file descriptors, or compact value objects like timestamps and IP addresses.
 
 Conform your struct to `PrettyPrintable` and implement `pretty_format(self, pp: PrettyPrinter, depth: Int) -> String`:
 
@@ -80,7 +82,7 @@ Inside `pretty_format`, you receive both `pp` (`PrettyPrinter`) and `depth` (`In
 
 ## Streaming to a `Writer` with `pwrite`
 
-If you want to integrate `pprint` inside a `Writable` type, a structured logger, or a string builder without creating extra copies at the call site, use `pwrite()`:
+If you want to integrate `pprint` inside a `Writable` type, a structured logger, or a string builder, use `pwrite()`:
 
 ```mojo
 from std.format import Writable, Writer
@@ -95,4 +97,4 @@ struct RequestSummary(Copyable, Writable):
         pwrite(writer, self, PrettyPrinter(compact=True, show_struct_names=True))
 ```
 
-Note that `pwrite()` formats plain structs via reflection rather than calling `write_to()`, so calling `pwrite(writer, self)` inside `write_to()` will **not** infinitely recurse!
+Note that `pwrite()` formats plain structs via reflection rather than calling `write_to()`, so calling `pwrite(writer, self)` inside `write_to()` does not recurse.

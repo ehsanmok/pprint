@@ -135,7 +135,8 @@ Not sure which entry point or option fits your workflow? Follow this quick map:
 
 ## Next steps
 
-- Learn every layout and styling knob in [Formatting & Configuration](formatting-and-configuration.md).
+- Work through the [Tutorial](tutorial/01-first-pprint.md), from a first struct to tests and logs.
+- Learn every layout and styling option in [Formatting & Configuration](formatting-and-configuration.md).
 - Review the complete type table and `PrettyPrintable` guide in [Types & Extensions](types-and-extensions.md).
 - Explore runnable programs in [Examples](examples.md).
-- Curious how it works with zero runtime overhead? See [Architecture](architecture.md).
+- To see how it works, read [Architecture](architecture.md).
