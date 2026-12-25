@@ -1,30 +1,25 @@
-# pprint
+<h1 align="center">
+  <img src="docs/logo.svg" alt="pprint" width="120">
+  <br>pprint
+</h1>
 
-[![CI](https://github.com/ehsanmok/pprint/actions/workflows/ci.yaml/badge.svg)](https://github.com/ehsanmok/pprint/actions/workflows/ci.yaml)
-[![Docs](https://github.com/ehsanmok/pprint/actions/workflows/docs.yaml/badge.svg)](https://ehsanmok.github.io/pprint/)
-[![mojo-forge](https://img.shields.io/badge/mojo--forge-pprint-f97316)](https://prefix.dev/channels/mojo-forge/packages/pprint)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<p align="center">
+  <a href="https://prefix.dev/channels/mojo-forge/packages/pprint"><img src="https://img.shields.io/badge/mojo--forge-v1.0.0-f97316?style=flat-square" alt="mojo-forge v1.0.0"></a>
+  <a href="https://github.com/ehsanmok/pprint/actions/workflows/ci.yaml"><img src="https://img.shields.io/github/actions/workflow/status/ehsanmok/pprint/ci.yaml?branch=main&label=CI&style=flat-square" alt="CI"></a>
+  <a href="https://ehsanmok.github.io/pprint/"><img src="https://img.shields.io/github/actions/workflow/status/ehsanmok/pprint/docs.yaml?branch=main&label=docs&style=flat-square" alt="Docs"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-eab308?style=flat-square" alt="License: MIT"></a>
+</p>
 
-**Zero-boilerplate pretty printer for Mojo.** Inspect any struct, standard library container (`List`, `Dict`, `Optional`, `Set`, `Span`, `Tuple`), scalar, or `SIMD` vector with readable multi-line or compact output, ANSI syntax highlighting, safe string escaping, and `PrettyPrintable` customization — without implementing `Writable`.
+<p align="center"><em>A pretty printer for Mojo structs, containers and SIMD values, with no Writable needed.</em></p>
 
-![pprint at a glance](docs/diagrams/pprint-at-a-glance.excalidraw.svg)
-
-## Why pprint?
-
-Mojo's built-in `print()` requires types to conform to `Writable`:
-
-```mojo
-@fieldwise_init
-struct Person(Copyable):
-    var name: String
-    var age: Int
-
-def main():
-    var p = Person("Ada", 36)
-    print(p)  # ERROR: 'Person' does not implement 'Writable'
-```
-
-With `pprint`, pass any value directly — no traits or boilerplate required:
+<p align="center">
+  <a href="https://ehsanmok.github.io/pprint/"><strong>Documentation</strong></a> ·
+  <a href="https://ehsanmok.github.io/pprint/docs/getting-started/index.html">Getting started</a> ·
+  <a href="https://ehsanmok.github.io/pprint/docs/tutorial/01-first-pprint/index.html">Tutorial</a> ·
+  <a href="https://ehsanmok.github.io/pprint/docs/formatting-and-configuration/index.html">Formatting</a> ·
+  <a href="https://ehsanmok.github.io/pprint/docs/examples/index.html">Examples</a> ·
+  <a href="https://ehsanmok.github.io/pprint/pprint/index.html">API Reference</a>
+</p>
 
 ```mojo
 from std.collections import List, Optional
@@ -54,6 +49,7 @@ def main():
     pprint(p)
 ```
 
+<!-- output -->
 ```text
 {
   name: "Ada",
@@ -67,7 +63,38 @@ def main():
 }
 ```
 
-## Installation
+## What pprint is
+
+Mojo's built-in `print()` requires types to conform to `Writable`:
+
+```mojo
+@fieldwise_init
+struct Person(Copyable):
+    var name: String
+    var age: Int
+
+def main():
+    var p = Person("Ada", 36)
+    print(p)  # ERROR: 'Person' does not implement 'Writable'
+```
+
+`pprint` takes any value without traits or boilerplate. It reads struct fields at compile time, formats standard library containers without exposing their internals, and lets a type override its own output.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/pprint-at-a-glance.dark.excalidraw.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/pprint-at-a-glance.excalidraw.svg">
+    <img src="docs/diagrams/pprint-at-a-glance.excalidraw.svg" alt="Mojo values go through PrettyPrinter to stdout, a String or a Writer" width="80%">
+  </picture>
+</p>
+
+## What is in it
+
+- Scalars and strings: `String`, `StringSpan`, `StaticString`, `StringLiteral` (`\"`, `\\`, `\n`, `\r`, `\t` and `\xNN` are escaped, UTF-8 is kept as is), `Bool`, `Int`, `UInt`, `Int8` to `Int64`, `UInt8` to `UInt64`, `Float16`/`Float32`/`Float64`/`BFloat16`, and multi-lane `SIMD[dtype, N]`.
+- Containers: `List[T]`, `Dict[K, V]`, `Optional[T]`, `Set[T]`, `Span[T]`, `Tuple[*Ts]`.
+- Structs and extensions: Any user struct (recursive), custom `PrettyPrintable` types, and `Writable` fallback for opaque non-struct types.
+
+## Install
 
 Add `pprint` from [mojo-forge](https://prefix.dev/channels/mojo-forge) to your project's `pixi.toml`:
 
@@ -96,13 +123,13 @@ Requires [pixi](https://pixi.sh). For the latest commit on `main` (requires `pre
 pprint = { git = "https://github.com/ehsanmok/pprint.git", branch = "main" }
 ```
 
-## Everyday usage
+## Usage
 
 ### Entry points
 
-- `pprint(value, pp=PrettyPrinter())` — Print formatted output to stdout.
-- `pformat(value, pp=PrettyPrinter()) -> String` — Return formatted text for logs or test assertions.
-- `pwrite(writer, value, pp=PrettyPrinter())` — Stream formatted output into any `std.format.Writer`.
+- `pprint(value, pp=PrettyPrinter())` prints formatted output to stdout.
+- `pformat(value, pp=PrettyPrinter()) -> String` returns the text, for logs or test assertions.
+- `pwrite(writer, value, pp=PrettyPrinter())` writes it into any `std.format.Writer`.
 
 ### Presets & configuration
 
@@ -140,7 +167,7 @@ pwrite(line, p, PrettyPrinter(compact=True, width=0))
 
 ### Custom formatting with `PrettyPrintable`
 
-Override formatting on any type (e.g. to redact secrets or summarize opaque handles) — it applies automatically at top level, inside structs, and inside containers:
+Override formatting on any type (for example to redact secrets or summarize opaque handles) and the override applies at top level, inside structs and inside containers:
 
 ```mojo
 from pprint import PrettyPrintable, PrettyPrinter, pprint
@@ -156,22 +183,19 @@ struct Secret(Copyable, PrettyPrintable):
 pprint(Secret("api_key", "sk-live-12345"))  # Secret(api_key, <redacted>)
 ```
 
-## Supported types
-
-- **Scalars & strings**: `String`, `StringSpan`, `StaticString`, `StringLiteral` (with safe `\"`, `\\`, `\n`, `\r`, `\t`, `\xNN` escaping and UTF-8 preservation), `Bool`, `Int`, `UInt`, `Int8`–`Int64`, `UInt8`–`UInt64`, `Float16`/`Float32`/`Float64`/`BFloat16`, and multi-lane `SIMD[dtype, N]`.
-- **Containers**: `List[T]`, `Dict[K, V]`, `Optional[T]`, `Set[T]`, `Span[T]`, `Tuple[*Ts]`.
-- **Structs & extensions**: Any user struct (recursive), custom `PrettyPrintable` types, and `Writable` fallback for opaque non-struct types.
-
 ## Documentation
 
-Full guides, visual examples, and API reference are published at **[ehsanmok.github.io/pprint](https://ehsanmok.github.io/pprint/)**:
+The site is published at **[ehsanmok.github.io/pprint](https://ehsanmok.github.io/pprint/)**.
 
-- [Getting Started](https://ehsanmok.github.io/pprint/docs/getting-started/index.html)
-- [Formatting & Configuration](https://ehsanmok.github.io/pprint/docs/formatting-and-configuration/index.html)
-- [Types & Extensions](https://ehsanmok.github.io/pprint/docs/types-and-extensions/index.html)
-- [Runnable Examples](https://ehsanmok.github.io/pprint/docs/examples/index.html)
-- [Architecture](https://ehsanmok.github.io/pprint/docs/architecture/index.html)
-- [API Reference](https://ehsanmok.github.io/pprint/pprint/index.html)
+| Page | Covers |
+|---|---|
+| [Getting started](https://ehsanmok.github.io/pprint/docs/getting-started/index.html) | Install and first formatted values |
+| [Tutorial](https://ehsanmok.github.io/pprint/docs/tutorial/01-first-pprint/index.html) | Six chapters, from one struct to tests and logs |
+| [Formatting & Configuration](https://ehsanmok.github.io/pprint/docs/formatting-and-configuration/index.html) | Every `PrettyPrinter` option |
+| [Types & Extensions](https://ehsanmok.github.io/pprint/docs/types-and-extensions/index.html) | Supported types and `PrettyPrintable` |
+| [Examples](https://ehsanmok.github.io/pprint/docs/examples/index.html) | The runnable programs in `examples/` |
+| [Architecture](https://ehsanmok.github.io/pprint/docs/architecture/index.html) | Reflection, dispatch and layout |
+| [API Reference](https://ehsanmok.github.io/pprint/pprint/index.html) | Public structs, traits and functions |
 
 ## Development
 
