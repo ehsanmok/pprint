@@ -93,22 +93,15 @@
   background: color-mix(in srgb, var(--pprint-ember) 8%, transparent);
 }
 
-/* Excalidraw SVG diagrams: crisp card frame in both light and dark themes */
-.prose img[src$=".excalidraw.svg"],
-.prose img[src$=".svg"] {
-  display: block;
+/* Excalidraw SVG diagrams: mojodoc swaps in the .dark sibling per theme */
+.prose img.excalidraw-img {
   max-width: 100%;
   height: auto;
-  margin: 1.5rem auto;
-  padding: 1rem;
   border-radius: 12px;
-  border: 1px solid var(--border-subtle);
-  background: #ffffff;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
 }
 
-[data-theme="dark"] .prose img[src$=".excalidraw.svg"] {
-  background: #fafaf9;
+[data-theme="dark"] .prose img.excalidraw-dark {
   border-color: var(--border-default);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48);
 }

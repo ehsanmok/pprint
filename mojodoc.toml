@@ -7,9 +7,9 @@ repository = "https://github.com/ehsanmok/pprint"
 accent = "#f97316"
 mode = "auto"
 logo = "docs/logo.svg"
-favicon = "docs/logo.svg"
+favicon = "docs/favicon.svg"
 custom_css = "docs/brand.css"
-footer = "pprint · MIT"
+footer = "pprint v1.0.0 · MIT"
 
 [nav]
 order = [
@@ -20,6 +20,7 @@ order = [
 ]
 links = [
   "Getting Started|/docs/getting-started/index.html",
+  "Tutorial|/docs/tutorial/01-first-pprint/index.html",
   "Formatting|/docs/formatting-and-configuration/index.html",
   "Types & Extensions|/docs/types-and-extensions/index.html",
   "Examples|/docs/examples/index.html",
@@ -28,7 +29,7 @@ links = [
 [pages]
 dir = "docs"
 title = "Docs"
-sections = ["Getting Started", "Guides", "Reference"]
+sections = ["Getting Started", "Tutorial", "Guides", "Reference"]
 
 [llms]
 enabled = true
